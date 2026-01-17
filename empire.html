@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rai Empire: Conquest of the World</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: #1a1a1a;
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: #2d5016;
+            cursor: crosshair;
+        }
+
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            pointer-events: none;
+        }
+
+        #topBar {
+            background: linear-gradient(180deg, rgba(139,69,19,0.95) 0%, rgba(101,50,15,0.95) 100%);
+            border-bottom: 3px solid #d4af37;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: all;
+        }
+
+        #resources {
+            display: flex;
+            gap: 30px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .resource {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .resource-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #actionPanel {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(180deg, rgba(101,50,15,0.95) 0%, rgba(139,69,19,0.95) 100%);
+            border: 3px solid #d4af37;
+            border-bottom: none;
+            border-radius: 15px 15px 0 0;
+            padding: 15px 25px;
+            display: flex;
+            gap: 10px;
+            pointer-events: all;
+        }
+
+        .action-btn {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #654321 0%, #4a3319 100%);
+            border: 2px solid #d4af37;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 11px;
+            font-weight: bold;
+            transition: all 0.2s;
+            text-align: center;
+            padding: 5px;
+        }
+
+        .action-btn:hover {
+            background: linear-gradient(135deg, #7a5328 0%, #5c3e1f 100%);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(212,175,55,0.4);
+        }
+
+        .action-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .action-btn-icon {
+            font-size: 24px;
+            margin-bottom: 3px;
+        }
+
+        #minimap {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 200px;
+            height: 150px;
+            background: rgba(0,0,0,0.7);
+            border: 3px solid #d4af37;
+            border-radius: 5px;
+            pointer-events: all;
+        }
+
+        #selectedInfo {
+            position: absolute;
+            top: 80px;
+            left: 20px;
+            background: rgba(101,50,15,0.95);
+            border: 2px solid #d4af37;
+            border-radius: 8px;
+            padding: 15px;
+            color: #fff;
+            min-width: 200px;
+            pointer-events: all;
+            display: none;
+        }
+
+        #selectedInfo h3 {
+            color: #d4af37;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        #selectedInfo p {
+            font-size: 13px;
+            margin: 4px 0;
+        }
+
+        .notification {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            background: rgba(212,175,55,0.95);
+            color: #1a1a1a;
+            padding: 12px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="ui">
+        <div id="topBar">
+            <div id="resources">
+                <div class="resource">
+                    <div class="resource-icon" style="background: #FFD700;">🌾</div>
+                    <span id="food">500</span>
+                </div>
+                <div class="resource">
+                    <div class="resource-icon" style="background: #8B4513;">🪵</div>
+                    <span id="wood">300</span>
+                </div>
+                <div class="resource">
+                    <div class="resource-icon" style="background: #708090;">⛏️</div>
+                    <span id="stone">200</span>
+                </div>
+                <div class="resource">
+                    <div class="resource-icon" style="background: #FFD700;">👥</div>
+                    <span id="population">5/20</span>
+                </div>
+            </div>
+            <div style="color: #d4af37; font-size: 20px; font-weight: bold;">Rai Empire</div>
+        </div>
+
+        <div id="actionPanel">
+            <div class="action-btn" onclick="game.buildStructure('house')">
+                <div class="action-btn-icon">🏠</div>
+                <div>House</div>
+            </div>
+            <div class="action-btn" onclick="game.buildStructure('barracks')">
+                <div class="action-btn-icon">⚔️</div>
+                <div>Barracks</div>
+            </div>
+            <div class="action-btn" onclick="game.buildStructure('temple')">
+                <div class="action-btn-icon">🛕</div>
+                <div>Temple</div>
+            </div>
+            <div class="action-btn" onclick="game.trainUnit('villager')">
+                <div class="action-btn-icon">👨</div>
+                <div>Villager</div>
+            </div>
+            <div class="action-btn" onclick="game.trainUnit('warrior')">
+                <div class="action-btn-icon">🗡️</div>
+                <div>Warrior</div>
+            </div>
+            <div class="action-btn" onclick="game.trainUnit('archer')">
+                <div class="action-btn-icon">🏹</div>
+                <div>Archer</div>
+            </div>
+        </div>
+
+        <canvas id="minimap"></canvas>
+
+        <div id="selectedInfo">
+            <h3 id="selectedName">Unit Name</h3>
+            <p id="selectedType">Type: Villager</p>
+            <p id="selectedHealth">Health: 100/100</p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const minimap = document.getElementById('minimap');
+        const mmCtx = minimap.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const game = {
+            camera: { x: 0, y: 0 },
+            resources: { food: 500, wood: 300, stone: 200, population: 5, popCap: 20 },
+            units: [],
+            buildings: [],
+            selectedUnits: [],
+            buildMode: null,
+            enemies: [],
+            particles: [],
+
+            init() {
+                this.createStartingUnits();
+                this.createEnemies();
+                this.gameLoop();
+                this.startResourceGeneration();
+            },
+
+            createStartingUnits() {
+                const startX = 400;
+                const startY = 300;
+                
+                // Town Center
+                this.buildings.push({
+                    type: 'townCenter',
+                    x: startX,
+                    y: startY,
+                    width: 80,
+                    height: 80,
+                    health: 1000,
+                    maxHealth: 1000,
+                    color: '#8B4513',
+                    team: 'player'
+                });
+
+                // Starting villagers
+                for (let i = 0; i < 5; i++) {
+                    this.units.push({
+                        type: 'villager',
+                        x: startX + 100 + i * 30,
+                        y: startY + 100,
+                        targetX: startX + 100 + i * 30,
+                        targetY: startY + 100,
+                        width: 20,
+                        height: 20,
+                        speed: 2,
+                        health: 50,
+                        maxHealth: 50,
+                        color: '#4169E1',
+                        team: 'player'
+                    });
+                }
+            },
+
+            createEnemies() {
+                const enemyX = 1200;
+                const enemyY = 600;
+                
+                this.buildings.push({
+                    type: 'enemyBase',
+                    x: enemyX,
+                    y: enemyY,
+                    width: 70,
+                    height: 70,
+                    health: 800,
+                    maxHealth: 800,
+                    color: '#8B0000',
+                    team: 'enemy'
+                });
+
+                for (let i = 0; i < 4; i++) {
+                    this.enemies.push({
+                        type: 'enemyWarrior',
+                        x: enemyX + Math.random() * 100 - 50,
+                        y: enemyY + Math.random() * 100 - 50,
+                        targetX: enemyX,
+                        targetY: enemyY,
+                        width: 20,
+                        height: 20,
+                        speed: 1.5,
+                        health: 80,
+                        maxHealth: 80,
+                        color: '#DC143C',
+                        team: 'enemy',
+                        attackRange: 150,
+                        damage: 10
+                    });
+                }
+            },
+
+            trainUnit(type) {
+                const costs = {
+                    villager: { food: 50, wood: 0, stone: 0 },
+                    warrior: { food: 60, wood: 20, stone: 0 },
+                    archer: { food: 40, wood: 50, stone: 0 }
+                };
+
+                const cost = costs[type];
+                if (this.resources.food >= cost.food && this.resources.wood >= cost.wood && 
+                    this.resources.stone >= cost.stone && this.resources.population < this.resources.popCap) {
+                    
+                    this.resources.food -= cost.food;
+                    this.resources.wood -= cost.wood;
+                    this.resources.stone -= cost.stone;
+                    this.resources.population++;
+
+                    const townCenter = this.buildings.find(b => b.type === 'townCenter');
+                    const unit = {
+                        type: type,
+                        x: townCenter.x + 90,
+                        y: townCenter.y + 90,
+                        targetX: townCenter.x + 90,
+                        targetY: townCenter.y + 90,
+                        width: 20,
+                        height: 20,
+                        speed: type === 'villager' ? 2 : type === 'archer' ? 2.2 : 1.8,
+                        health: type === 'villager' ? 50 : type === 'warrior' ? 100 : 60,
+                        maxHealth: type === 'villager' ? 50 : type === 'warrior' ? 100 : 60,
+                        color: type === 'villager' ? '#4169E1' : type === 'warrior' ? '#FF4500' : '#32CD32',
+                        team: 'player',
+                        attackRange: type === 'archer' ? 200 : 50,
+                        damage: type === 'warrior' ? 15 : type === 'archer' ? 12 : 5
+                    };
+                    this.units.push(unit);
+                    this.showNotification(`${type.charAt(0).toUpperCase() + type.slice(1)} trained!`);
+                    this.updateUI();
+                }
+            },
+
+            buildStructure(type) {
+                this.buildMode = type;
+                canvas.style.cursor = 'cell';
+            },
+
+            placeBuilding(x, y) {
+                const costs = {
+                    house: { food: 0, wood: 100, stone: 0, width: 50, height: 50 },
+                    barracks: { food: 0, wood: 150, stone: 50, width: 60, height: 60 },
+                    temple: { food: 100, wood: 200, stone: 100, width: 70, height: 70 }
+                };
+
+                const cost = costs[this.buildMode];
+                if (this.resources.wood >= cost.wood && this.resources.stone >= cost.stone && this.resources.food >= cost.food) {
+                    this.resources.wood -= cost.wood;
+                    this.resources.stone -= cost.stone;
+                    this.resources.food -= cost.food;
+                    
+                    if (this.buildMode === 'house') this.resources.popCap += 5;
+
+                    this.buildings.push({
+                        type: this.buildMode,
+                        x: x - cost.width / 2,
+                        y: y - cost.height / 2,
+                        width: cost.width,
+                        height: cost.height,
+                        health: 500,
+                        maxHealth: 500,
+                        color: this.buildMode === 'temple' ? '#FFD700' : '#654321',
+                        team: 'player'
+                    });
+
+                    this.showNotification(`${this.buildMode.charAt(0).toUpperCase() + this.buildMode.slice(1)} built!`);
+                    this.updateUI();
+                }
+                this.buildMode = null;
+                canvas.style.cursor = 'crosshair';
+            },
+
+            update() {
+                // Update player units
+                this.units.forEach(unit => {
+                    const dx = unit.targetX - unit.x;
+                    const dy = unit.targetY - unit.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist > 5) {
+                        unit.x += (dx / dist) * unit.speed;
+                        unit.y += (dy / dist) * unit.speed;
+                    }
+
+                    // Combat
+                    if (unit.type !== 'villager') {
+                        this.enemies.forEach(enemy => {
+                            const edx = enemy.x - unit.x;
+                            const edy = enemy.y - unit.y;
+                            const edist = Math.sqrt(edx * edx + edy * edy);
+                            
+                            if (edist < (unit.attackRange || 50)) {
+                                if (Math.random() < 0.02) {
+                                    enemy.health -= unit.damage || 10;
+                                    this.createParticle(enemy.x, enemy.y, '#FF0000');
+                                }
+                            }
+                        });
+                    }
+                });
+
+                // Update enemies
+                this.enemies.forEach(enemy => {
+                    const nearestUnit = this.units.reduce((closest, unit) => {
+                        const dx = unit.x - enemy.x;
+                        const dy = unit.y - enemy.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        return (!closest || dist < closest.dist) ? { unit, dist } : closest;
+                    }, null);
+
+                    if (nearestUnit && nearestUnit.dist < enemy.attackRange) {
+                        enemy.targetX = nearestUnit.unit.x;
+                        enemy.targetY = nearestUnit.unit.y;
+                        
+                        if (Math.random() < 0.015) {
+                            nearestUnit.unit.health -= enemy.damage;
+                            this.createParticle(nearestUnit.unit.x, nearestUnit.unit.y, '#FF0000');
+                        }
+                    }
+
+                    const dx = enemy.targetX - enemy.x;
+                    const dy = enemy.targetY - enemy.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist > 5) {
+                        enemy.x += (dx / dist) * enemy.speed;
+                        enemy.y += (dy / dist) * enemy.speed;
+                    }
+                });
+
+                // Remove dead units
+                this.units = this.units.filter(u => u.health > 0);
+                this.enemies = this.enemies.filter(e => e.health > 0);
+                this.buildings = this.buildings.filter(b => b.health > 0);
+
+                // Update particles
+                this.particles = this.particles.filter(p => {
+                    p.life--;
+                    p.y -= 1;
+                    return p.life > 0;
+                });
+
+                // Check victory
+                if (this.enemies.length === 0 && this.buildings.filter(b => b.team === 'enemy').length === 0) {
+                    this.showNotification('🎉 Victory! Rai Empire conquers the land! 🎉');
+                }
+            },
+
+            createParticle(x, y, color) {
+                this.particles.push({ x, y, color, life: 20 });
+            },
+
+            draw() {
+                ctx.fillStyle = '#2d5016';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Draw grid
+                ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+                ctx.lineWidth = 1;
+                for (let x = 0; x < canvas.width; x += 50) {
+                    ctx.beginPath();
+                    ctx.moveTo(x - this.camera.x % 50, 0);
+                    ctx.lineTo(x - this.camera.x % 50, canvas.height);
+                    ctx.stroke();
+                }
+                for (let y = 0; y < canvas.height; y += 50) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y - this.camera.y % 50);
+                    ctx.lineTo(canvas.width, y - this.camera.y % 50);
+                    ctx.stroke();
+                }
+
+                // Draw buildings
+                this.buildings.forEach(b => {
+                    ctx.fillStyle = b.color;
+                    ctx.fillRect(b.x - this.camera.x, b.y - this.camera.y, b.width, b.height);
+                    ctx.strokeStyle = b.team === 'player' ? '#FFD700' : '#8B0000';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(b.x - this.camera.x, b.y - this.camera.y, b.width, b.height);
+                    
+                    // Health bar
+                    const healthPercent = b.health / b.maxHealth;
+                    ctx.fillStyle = '#FF0000';
+                    ctx.fillRect(b.x - this.camera.x, b.y - this.camera.y - 10, b.width, 5);
+                    ctx.fillStyle = '#00FF00';
+                    ctx.fillRect(b.x - this.camera.x, b.y - this.camera.y - 10, b.width * healthPercent, 5);
+                });
+
+                // Draw units
+                [...this.units, ...this.enemies].forEach(u => {
+                    ctx.fillStyle = u.color;
+                    ctx.beginPath();
+                    ctx.arc(u.x - this.camera.x, u.y - this.camera.y, u.width / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    if (this.selectedUnits.includes(u)) {
+                        ctx.strokeStyle = '#FFFF00';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
+
+                    // Health bar
+                    const healthPercent = u.health / u.maxHealth;
+                    ctx.fillStyle = '#FF0000';
+                    ctx.fillRect(u.x - this.camera.x - 10, u.y - this.camera.y - 20, 20, 3);
+                    ctx.fillStyle = '#00FF00';
+                    ctx.fillRect(u.x - this.camera.x - 10, u.y - this.camera.y - 20, 20 * healthPercent, 3);
+                });
+
+                // Draw particles
+                this.particles.forEach(p => {
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = p.life / 20;
+                    ctx.fillRect(p.x - this.camera.x, p.y - this.camera.y, 4, 4);
+                    ctx.globalAlpha = 1;
+                });
+
+                // Draw minimap
+                this.drawMinimap();
+            },
+
+            drawMinimap() {
+                mmCtx.fillStyle = '#1a1a1a';
+                mmCtx.fillRect(0, 0, minimap.width, minimap.height);
+
+                const scale = 0.1;
+                
+                this.buildings.forEach(b => {
+                    mmCtx.fillStyle = b.team === 'player' ? '#4169E1' : '#DC143C';
+                    mmCtx.fillRect(b.x * scale, b.y * scale, Math.max(3, b.width * scale), Math.max(3, b.height * scale));
+                });
+
+                [...this.units, ...this.enemies].forEach(u => {
+                    mmCtx.fillStyle = u.team === 'player' ? '#00FF00' : '#FF0000';
+                    mmCtx.fillRect(u.x * scale, u.y * scale, 2, 2);
+                });
+            },
+
+            gameLoop() {
+                this.update();
+                this.draw();
+                requestAnimationFrame(() => this.gameLoop());
+            },
+
+            startResourceGeneration() {
+                setInterval(() => {
+                    this.resources.food += this.units.filter(u => u.type === 'villager').length;
+                    this.resources.wood += Math.floor(this.units.filter(u => u.type === 'villager').length * 0.5);
+                    this.updateUI();
+                }, 2000);
+            },
+
+            updateUI() {
+                document.getElementById('food').textContent = this.resources.food;
+                document.getElementById('wood').textContent = this.resources.wood;
+                document.getElementById('stone').textContent = this.resources.stone;
+                document.getElementById('population').textContent = `${this.resources.population}/${this.resources.popCap}`;
+            },
+
+            showNotification(message) {
+                const notif = document.createElement('div');
+                notif.className = 'notification';
+                notif.textContent = message;
+                document.getElementById('ui').appendChild(notif);
+                setTimeout(() => notif.remove(), 3000);
+            }
+        };
+
+        // Event listeners
+        let isDragging = false;
+        let dragStart = { x: 0, y: 0 };
+
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left + game.camera.x;
+            const y = e.clientY - rect.top + game.camera.y;
+
+            if (game.buildMode) {
+                game.placeBuilding(x, y);
+                return;
+            }
+
+            isDragging = true;
+            dragStart = { x: e.clientX, y: e.clientY };
+            
+            const clickedUnit = game.units.find(u => {
+                const dx = u.x - x;
+                const dy = u.y - y;
+                return Math.sqrt(dx * dx + dy * dy) < u.width;
+            });
+
+            if (clickedUnit) {
+                game.selectedUnits = [clickedUnit];
+                document.getElementById('selectedInfo').style.display = 'block';
+                document.getElementById('selectedName').textContent = clickedUnit.type.charAt(0).toUpperCase() + clickedUnit.type.slice(1);
+                document.getElementById('selectedType').textContent = `Type: ${clickedUnit.type}`;
+                document.getElementById('selectedHealth').textContent = `Health: ${Math.floor(clickedUnit.health)}/${clickedUnit.maxHealth}`;
+            } else {
+                game.selectedUnits = [];
+                document.getElementById('selectedInfo').style.display = 'none';
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (isDragging && !game.buildMode) {
+                game.camera.x -= (e.clientX - dragStart.x);
+                game.camera.y -= (e.clientY - dragStart.y);
+                dragStart = { x: e.clientX, y: e.clientY };
+            }
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left + game.camera.x;
+            const y = e.clientY - rect.top + game.camera.y;
+            
+            game.selectedUnits.forEach(unit => {
+                unit.targetX = x;
+                unit.targetY = y;
+            });
+        });
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        game.init();
+    </script>
+</body>
+</html>
